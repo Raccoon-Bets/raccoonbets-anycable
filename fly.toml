@@ -1,0 +1,47 @@
+# fly.toml app configuration file for raccoonbets-anycable
+#
+# anycable-go WebSocket server. Private: reachable only via
+# raccoonbets-anycable.flycast from the raccoonbets-proxy app (which routes
+# /cable here). RPC settings (ANYCABLE_RPC_HOST, ANYCABLE_HTTP_RPC_SECRET)
+# are set as Fly secrets — see DEPLOY.md.
+
+app = 'raccoonbets-anycable'
+primary_region = 'sjc'
+kill_timeout = 30
+
+[build]
+
+[env]
+  ANYCABLE_BROADCAST_ADAPTER = "redis"
+  ANYCABLE_REDIS_URL = "redis://raccoonbets-redis.internal:6379/1"
+  ANYCABLE_METRICS_HTTP = "/metrics"
+  ANYCABLE_METRICS_PORT = "9090"
+  ANYCABLE_METRICS_HOST = "0.0.0.0"
+
+[http_service]
+  internal_port = 8080
+  force_https = false
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ['app']
+
+[http_service.concurrency]
+  type = "connections"
+  soft_limit = 1000
+  hard_limit = 1024
+
+[[http_service.checks]]
+  grace_period = "10s"
+  interval = "30s"
+  method = "GET"
+  timeout = "5s"
+  path = "/health"
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '512mb'
+
+[metrics]
+  port = 9090
+  path = '/metrics'
